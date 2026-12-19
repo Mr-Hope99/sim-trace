@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Sim Trace · Phân tích nhật ký Solana</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.55 system-ui,sans-serif;color:#172d38;background:#f3f6f6;--green:#006450;--red:#a63216;--line:#d3dfdf}
+body{margin:0}header{background:#103541;color:white}main,.wrap{width:min(1150px,92%);margin:auto}
+.wrap{padding:22px 0 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}h1{font-size:1.7rem;letter-spacing:-.04em}header p{color:#c9e2e2}header strong{color:#99eed4;font-size:.86rem}
+main{padding:22px 0 42px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px;align-items:start}
+section{background:white;border:1px solid var(--line);padding:20px;border-radius:16px;min-width:0;overflow-wrap:anywhere}
+h2{font-size:1.12rem;margin-bottom:12px}h3{font-size:.98rem;margin:16px 0 6px}small,.note{display:block;color:#486470;font-size:.88rem}
+label{display:block;font-size:.9rem;font-weight:650;margin:12px 0 5px}
+button,select,textarea{font:inherit;border:1px solid #9bb3b6;border-radius:9px;background:white;color:#173844;padding:10px;max-width:100%;min-width:0}
+select,textarea{width:100%}button,select{min-height:44px;cursor:pointer}button{font-weight:650;padding-inline:16px}
+button:hover{background:#e5f5f1}button.primary{color:white;background:var(--green);border-color:var(--green);flex:1}
+button.primary:hover{background:#004739}button:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #1689c4;outline-offset:2px}
+textarea,code,pre{font:13px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+textarea{height:255px;background:#f8fbfb;resize:vertical}code{display:block;margin:4px 0 0;color:#36505c}
+.actions{margin:8px 0 12px;display:flex;gap:8px;flex-wrap:wrap}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{padding:14px;border-radius:10px;background:#e8f6f0}.card.bad,.bad{background:#fff1e9}.card b{display:block;font-size:1.2rem;color:var(--green)}.bad b,#error{color:var(--red)}
+.details{padding:12px 0;border-bottom:1px solid var(--line)}
+.call{border-left:3px solid #81afa8;padding:9px 12px;margin:8px 0;background:#f4f8f8}
+.call.bad{background:#fff1e9;border-color:#d66c47}
+ul{padding-left:20px}li{margin-bottom:5px}summary{font-weight:650;cursor:pointer;min-height:42px;padding:8px 0}
+details{margin-top:8px}pre{background:#102d38;color:#e7f5f6;border-radius:10px;padding:14px;max-height:370px;overflow:auto}
+#error{font-weight:650}#hint{margin-top:6px;color:#50656e}#out{scroll-margin-top:12px}
+#controls{align-items:center;margin:0 0 12px}#controls small{flex:1 1 155px}
+#compare{margin-bottom:14px}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.9rem}
+th,td{padding:7px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+thead{background:#163f4b;color:white}thead th:first-child{width:29%}tbody th{font-weight:550;color:#3e5962}
+tr.changed td{background:#edf8f4;color:#005244;font-weight:700}
+#finding{background:#edf4f6;padding:10px 12px;margin-top:9px;border-left:3px solid #24677b;font-size:.93rem}
+#sources>div{background:#f4f8f8;border-radius:10px;padding:12px;min-width:0}
+#sources code{max-height:12rem;overflow:auto}#sources strong{display:block;color:var(--green)}
+@media(max-width:440px){th,td{padding:6px 4px;font-size:.82rem}}
+@media(max-width:800px){main{grid-template-columns:1fr}textarea{height:145px}.wrap{gap:5px}section{padding:15px}}
+@media(max-width:440px){.pair{grid-template-columns:1fr}h1{font-size:1.45rem}header p{font-size:.9rem}}
+</style></head><body>
+<header><div class="wrap"><div><h1>Sim Trace</h1><p>Đọc nhật ký Solana và tìm lời gọi báo lỗi đầu tiên.</p></div><strong>CHẠY NGOẠI TUYẾN</strong></div></header>
+<main>
+<section><h2>1. Chọn mẫu hoặc dán JSON</h2>
+<label for="samples">Bản ghi mô phỏng</label>
+<select id="samples"><option value="">Tự nhập</option></select>
+<label for="input">Kết quả RPC đã loại bỏ dữ liệu riêng</label>
+<textarea id="input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dán JSON của một lượt mô phỏng hoặc giao dịch đã lưu"></textarea>
+<div class="actions"><button id="run" class="primary">Phân tích</button><button id="clear">Xóa</button></div>
+<p class="note">Trang chỉ xử lý trên máy, không gửi dữ liệu qua mạng. Mốc so sánh nằm trong bộ nhớ của trang. Bấm Xóa để bỏ cả mốc và bản đang xem. Chỉ dùng nhật ký đã ẩn thông tin riêng. Không dán khóa, mã truy cập hay cụm từ khôi phục.</p>
+<details><summary>Cách đọc kết quả</summary><p>Thử mẫu đầy đủ rồi chọn mẫu lỗi đã xử lý. Cả hai có lỗi ở dòng 4. Xem kết quả của lời gọi ngoài ở dòng 6 để hiểu vì sao cả lượt có thể thành công.</p><p class="note">Hỗ trợ simulateTransaction, lỗi kiểm tra trước và getTransaction có metadata. Vị trí được đếm từ 1 trong danh sách nhật ký. Tổng CU đã tính cả các lời gọi lồng nhau. Trang nhận tối đa 500.000 ký tự và 2.000 dòng nhật ký.</p></details>
+</section>
+<section id="out" tabindex="-1"><h2>2. Đối chiếu kết quả</h2>
+<div class="actions" id="controls"><button id="pin">Giữ làm mốc</button><button id="drop" hidden>Bỏ mốc</button><small id="guide" role="status"></small></div>
+<div role="status" aria-live="polite"><p id="hint"></p><p id="error"></p></div>
+<div id="result" hidden>
+<div class="actions" id="export"><button id="save" type="button" aria-describedby="privacy">Tải tóm tắt .txt</button><small id="privacy">Chỉ gồm kết quả, số dòng, tổng CU và số cảnh báo. Tệp không chứa mã chương trình, chi tiết lỗi hay nhật ký gốc.</small></div>
+<div id="compare" hidden><table aria-label="So sánh hai bản ghi"><thead><tr><th scope="col">Mục</th><th scope="col">Mốc</th><th scope="col">Hiện tại</th></tr></thead><tbody id="pairs"></tbody></table>
+<p id="finding" aria-live="polite"></p>
+<details id="evidence"><summary>Đối chiếu lỗi đầu tiên nhìn thấy</summary><div class="pair" id="sources"></div></details></div>
+<div class="pair"><div id="overall" class="card"><small id="kind"></small><b id="verdict"></b></div><div id="firstCard" class="card"><small>Lỗi đầu tiên nhìn thấy</small><b id="first"></b></div></div>
+<div class="details"><strong id="origin"></strong><code id="reason"></code></div>
+<div class="details"><strong id="total"></strong><small>CU là đơn vị tính toán. Không cộng dồn các lời gọi con vào tổng.</small></div>
+<div id="warn" hidden><h3>Cần kiểm tra lại</h3><ul id="warnings" lang="en"></ul></div>
+<h3 id="count"></h3><div id="calls"></div>
+<details id="drill"><summary>Xem báo cáo JSON</summary><pre id="json" lang="en"></pre></details>
+</div></section>
+</main>
+<script>
+const validUnits = n => Number.isSafeInteger(n) && n >= 0;
+
+function trace(payload) {
+  const error = payload?.error;
+  if (!error && payload?.result === null) throw new Error("Missing RPC result. No outcome available.");
+  const transaction = !error && Object.hasOwn(payload?.result ?? {}, "meta");
+  let value = error ? error.data : payload?.result?.value ?? payload;
+  if (transaction) {
+    const meta = payload.result.meta;
+    if (!meta || !Object.hasOwn(meta, "err") || (meta.logMessages != null && !Array.isArray(meta.logMessages))) {
+      throw new Error("Missing or invalid transaction metadata. Check err and logMessages.");
+    }
+    // Keep the parser independent of unrelated fields such as signatures and costUnits.
+    value = { err: meta.err, logs: meta.logMessages ?? null, unitsConsumed: meta.computeUnitsConsumed };
+  }
+  if (!value || !Object.hasOwn(value, "err") || !(Array.isArray(value.logs) || value.logs === null)) {
+    if (error) throw new Error("RPC error: " + error.message);
+    throw new Error("Expected a Solana simulation result with err and logs.");
+  }
+  const frames = [], stack = [], warnings = [];
+  let totalUnits = value.unitsConsumed ?? null;
+  if (totalUnits !== null && !validUnits(totalUnits)) {
+    warnings.push(transaction ? "Invalid computeUnitsConsumed. The transaction total is unavailable."
+      : "Invalid unitsConsumed. The simulation total is unavailable.");
+    totalUnits = null;
+  }
+  if (value.logs === null) warnings.push("The RPC node returned no log data.");
+  let origin = null, firstFailureLine = null, firstFailureReason = null, firstFailureInvokeLine = null;
+  for (const [index, line] of (value.logs ?? []).entries()) {
+    const lineNumber = index + 1;
+    // Keep source positions intact when an exported trace contains gaps.
+    if (typeof line !== "string") {
+      warnings.push("Skipped non-text log entry " + lineNumber + ".");
+      continue;
+    }
+    const entry = /^Program ([1-9A-HJ-NP-Za-km-z]+) invoke \[([^\]]*)\]$/.exec(line);
+    if (entry) {
+      const depth = Number(entry[2]);
+      if (!/^\d+$/.test(entry[2]) || !Number.isSafeInteger(depth) || depth < 1) {
+        warnings.push("Invalid invocation depth at entry " + lineNumber + " for " + entry[1] + ".");
+        continue;
+      }
+      while (stack.length && stack.at(-1).depth >= depth) {
+        warnings.push("Missing return for " + stack.pop().program);
+      }
+      if (depth !== (stack.at(-1)?.depth ?? 0) + 1) warnings.push("Missing caller before " + entry[1]);
+      const frame = { program: entry[1], depth, units: null, outcome: "unfinished",
+        invokeLine: lineNumber, unitsLine: null, returnLine: null };
+      frames.push(frame); stack.push(frame);
+      continue;
+    }
+    const consumption = /^Program ([1-9A-HJ-NP-Za-km-z]+) consumed (\S+) of \d+ compute units$/.exec(line);
+    if (consumption && (!/^\d+$/.test(consumption[2]) || !validUnits(Number(consumption[2])))) {
+      warnings.push("Invalid compute count at entry " + lineNumber + " for " + consumption[1] + ".");
+      continue;
+    }
+    const end = /^Program ([1-9A-HJ-NP-Za-km-z]+) (success|failed: .+)$/.exec(line);
+    if (/^Log truncated/i.test(line)) warnings.push("The RPC log was truncated.");
+    const event = consumption ?? end;
+    if (!event) continue;
+    // A saved log can start after an invocation. Keep the visible failure
+    // without guessing at missing frames or treating "Program log:" as a return.
+    if (end?.[2].startsWith("failed:") && origin === null) {
+      origin = end[1];
+      firstFailureLine = lineNumber;
+      firstFailureReason = end[2].slice("failed: ".length);
+    }
+    // A partial trace can resume in the caller after losing the callee's return.
+    const activeIndex = stack.findLastIndex(frame => frame.program === event[1]);
+    if (activeIndex === -1) {
+      const kind = end ? "return" : "compute count";
+      warnings.push("Unmatched " + kind + ": " + event[1]);
+      continue;
+    }
+    while (stack.length > activeIndex + 1) {
+      warnings.push("Missing return for " + stack.pop().program);
+    }
+    const frame = stack.at(-1);
+    if (consumption) {
+      if (frame.unitsLine !== null) {
+        warnings.push("Repeated compute count at entry " + lineNumber + " for " + frame.program +
+          ". Kept the first count from entry " + frame.unitsLine + ".");
+        continue;
+      }
+      frame.units = Number(consumption[2]);
+      frame.unitsLine = lineNumber;
+    } else {
+      frame.outcome = end[2];
+      frame.returnLine = lineNumber;
+      // A program ID can recur. Bind only the first observed failure's own
+      // return event, leaving an unmatched one unresolved even if it reappears.
+      if (lineNumber === firstFailureLine) firstFailureInvokeLine = frame.invokeLine;
+      stack.pop();
+    }
+  }
+  if (stack.length) warnings.push("Log ended with " + stack.length + " open invocation(s).");
+  const report = { [transaction ? "transaction" : "simulation"]: value.err === null && !error ? "succeeded" : "failed", rpcError: value.err,
+    totalUnits, firstLoggedFailure: origin,
+    firstFailureLine, firstFailureInvokeLine, firstFailureReason, frames, warnings };
+  if (error) report.preflightError = { code: error.code, message: error.message };
+  return report;
+}
+
+const cases=[{"key":"example","title":"Đầy đủ · lỗi lan ra ngoài","data":{"jsonrpc":"2.0","id":1,"result":{"context":{"slot":123},"value":{"err":{"InstructionError":[0,{"Custom":7}]},"logs":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr failed: custom program error: 0x7","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"],"unitsConsumed":1050}}}},{"key":"handled","title":"Lỗi đã xử lý · kết quả thành công","data":{"jsonrpc":"2.0","id":1,"result":{"context":{"slot":123},"value":{"err":null,"logs":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr failed: custom program error: 0x7","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 success"],"unitsConsumed":1050}}}},{"key":"partial","title":"Thiếu dòng trả về","data":{"err":{"InstructionError":[0,{"Custom":7}]},"logs":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"],"unitsConsumed":1050}},{"key":"gap","title":"Khoảng trống ở dòng 4","data":{"err":{"InstructionError":[0,{"Custom":7}]},"logs":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units",null,"Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"],"unitsConsumed":1050}},{"key":"recursive","title":"Gọi lại cùng chương trình","data":{"err":{"InstructionError":[0,{"Custom":7}]},"logs":["Program 11111111111111111111111111111112 invoke [1]","Program 11111111111111111111111111111112 invoke [2]","Program 11111111111111111111111111111112 consumed 720 of 17000 compute units","Program 11111111111111111111111111111112 failed: custom program error: 0x7","Program 11111111111111111111111111111112 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111112 failed: custom program error: 0x7"],"unitsConsumed":1050}},{"key":"preflight","title":"Kiểm tra trước","data":{"jsonrpc":"2.0","id":2,"error":{"code":-32002,"message":"Transaction simulation failed: Error processing Instruction 0: custom program error: 0x7","data":{"err":{"InstructionError":[0,{"Custom":7}]},"logs":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr failed: custom program error: 0x7","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"],"unitsConsumed":1050}}}},{"key":"transaction","title":"Giao dịch đã lưu","data":{"jsonrpc":"2.0","id":1,"result":{"meta":{"err":{"InstructionError":[0,{"Custom":7}]},"computeUnitsConsumed":1050,"costUnits":2300,"logMessages":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr failed: custom program error: 0x7","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"]}}}}];
+const id=k=>document.getElementById(k), input=id('input'),menu=id('samples');
+const put=(key,value)=>{id(key).textContent=value};
+const fmt=n=>n==null?'Chưa có số liệu':n.toLocaleString('vi-VN')+' CU';
+const add=(parent,tag,text)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el};
+let current=null,base=null;
+function summary(r){
+  const outer=r.frames.filter(f=>f.depth===1);
+  const f=outer.length===1?outer[0]:null;
+  return {name:menu.value?menu.selectedOptions[0].textContent.split(' · ')[0]:'Tự nhập',
+    kind:id('kind').textContent,outcome:id('verdict').textContent,first:id('first').textContent,
+    program:r.firstLoggedFailure,reason:r.firstFailureReason,start:r.firstFailureInvokeLine,line:r.firstFailureLine,
+    units:r.totalUnits,warnings:r.warnings.length,
+    outer:!f?'Không xác định':f.returnLine===null?'Thiếu kết quả':'Dòng '+f.returnLine+' · '+(f.outcome==='success'?'Thành công':'Lỗi')};
+}
+function compare(){
+  const visible=!!(base&&current&&base!==current);
+  id('pin').hidden=!current||base===current;
+  id('drop').hidden=!base;
+  id('compare').hidden=!visible;
+  put('pairs','');put('finding','');put('sources','');
+  const evidence=id('evidence');
+  evidence.hidden=true;evidence.open=false;
+  put('guide',!base?(current?'Giữ kết quả này để so với một bản ghi khác.':''):
+    'Mốc · '+base.name+(visible?'':'. Chọn mẫu khác hoặc nhập JSON mới.'));
+  if(!visible)return;
+  const different=['program','reason','start','line'].some(key=>base[key]!==current[key]);
+  if(base.program||current.program){
+    evidence.hidden=false;evidence.open=different;
+    for(const [title,item] of [['Mốc',base],['Hiện tại',current]]){
+      const card=add(id('sources'),'div','');
+      add(card,'strong',title+' · '+item.name);
+      if(!item.program){add(card,'small','Không thấy dòng báo lỗi trong bản ghi này.');continue}
+      const start=item.start==null?'Chưa thấy dòng bắt đầu':'Gọi ở dòng '+item.start;
+      add(card,'small',start+' · Báo lỗi ở dòng '+item.line);
+      add(card,'code',item.program+'\n'+item.reason);
+    }
+  }
+  const rows=[['Bản ghi','name'],['Loại','kind'],['Lỗi đầu','first'],['Lời gọi ngoài','outer'],['Kết quả','outcome'],['Tổng CU','units'],['Cảnh báo','warnings']];
+  for(const [title,key] of rows){
+    const row=add(id('pairs'),'tr','');
+    add(row,'th',title).scope='row';
+    const label=v=>key==='units'?fmt(v):String(v);
+    add(row,'td',label(base[key]));add(row,'td',label(current[key]));
+    if(key==='first'&&different&&base.line===current.line)add(row.firstChild,'small','Khác chi tiết');
+    row.classList.toggle('changed',key==='first'?different:key!=='name'&&base[key]!==current[key]);
+  }
+  const message=[];
+  if(base.warnings||current.warnings)message.push('Có cảnh báo. Kiểm tra bản ghi gốc trước khi xác định nguyên nhân.');
+  if(base.program&&current.program){
+    const same=base.program===current.program&&base.reason===current.reason;
+    message.push(same?'Cùng chương trình và thông báo lỗi đầu tiên.':'Chương trình hoặc thông báo lỗi đầu tiên khác nhau.');
+  }else message.push('Ít nhất một bản ghi không có dòng báo lỗi đọc được.');
+  if(base.outcome!==current.outcome)message.push('Kết quả chung khác nhau.');
+  if(base.units==null||current.units==null)message.push('Thiếu tổng CU để tính chênh lệch.');
+  else{
+    const diff=current.units-base.units;
+    message.push(!diff?'Tổng CU bằng nhau.':'Bản hiện tại '+(diff>0?'tăng ':'giảm ')+fmt(Math.abs(diff))+' so với mốc.');
+  }
+  put('finding',message.join(' '));
+}
+// Export only fixed labels, numeric positions, validated counts and enumerated outcomes.
+// Never serialize the input, the verbose report, or content from the evidence panels.
+function brief(){
+  if(!current)return '';
+  const lines=['Sim Trace · Kết quả phân tích ngoại tuyến'];
+  const pair=base&&base!==current;
+  function describe(title,s){
+    lines.push('',title+' · '+s.kind,'Kết quả · '+s.outcome,
+      'Lỗi đầu tiên nhìn thấy · '+s.first,
+      'Dòng bắt đầu lời gọi báo lỗi · '+(s.start??'Chưa xác định'),
+      'Lời gọi ngoài · '+s.outer,'Tổng · '+fmt(s.units),'Số cảnh báo · '+s.warnings);
+  }
+  if(pair)describe('Mốc',base);
+  describe('Hiện tại',current);
+  if(pair){
+    const delta=base.units==null||current.units==null?null:current.units-base.units;
+    lines.push('','Chênh lệch CU (hiện tại trừ mốc) · '+(delta==null?'Thiếu số liệu':(delta>0?'+':'')+delta));
+  }
+  if(current.warnings||(pair&&base.warnings))lines.push('Có cảnh báo. Hãy đối chiếu bản ghi gốc.');
+  lines.push('Vị trí tính từ 1 trong nhật ký. Lỗi đầu tiên nhìn thấy có thể khác nguyên nhân ban đầu.');
+  return lines.join('\r\n')+'\r\n';
+}
+id('save').onclick=()=>{
+  const report=brief();
+  if(!report)return;
+  const url=URL.createObjectURL(new Blob(['\uFEFF',report],{type:'text/plain;charset=utf-8'}));
+  const link=document.createElement('a');
+  link.href=url;
+  link.download=base&&base!==current?'Sim-Trace-So-sanh.txt':'Sim-Trace-Tom-tat.txt';
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+};
+id('pin').onclick=()=>{if(current){base=current;compare();menu.focus()}};
+id('drop').onclick=()=>{base=null;compare();id('out').focus()};
+function reset(hint=''){
+  current=null;compare();
+  id('result').hidden=true;
+  id('drill').open=false;
+  for(const key of ['kind','verdict','first','origin','reason','total','warnings','count','calls','json','error'])put(key,'');
+  put('hint',hint);
+}
+function show(r){
+  const ok=(r.transaction??r.simulation)==='succeeded';
+  put('kind',r.transaction?'Giao dịch đã lưu':r.preflightError?'Kiểm tra trước':'Mô phỏng');
+  put('verdict',ok?'Thành công':'Thất bại');
+  id('overall').classList.toggle('bad',!ok);
+  id('firstCard').classList.toggle('bad',r.firstFailureLine!=null);
+  put('first',r.firstFailureLine?'Dòng '+r.firstFailureLine:'Không thấy');
+  put('origin',r.firstFailureLine?(r.firstFailureInvokeLine?'Lời gọi từ dòng '+r.firstFailureInvokeLine:'Chưa xác định được dòng bắt đầu'):'Nhật ký không có dòng báo lỗi đọc được.');
+  put('reason',r.firstFailureLine?r.firstLoggedFailure+'\n'+r.firstFailureReason:'');
+  put('total','Tổng lượt chạy · '+fmt(r.totalUnits));
+  id('warn').hidden=!r.warnings.length;
+  for(const text of r.warnings)add(id('warnings'),'li',text);
+  put('count','Lời gọi đã ghi nhận ('+r.frames.length+')');
+  for(const f of r.frames){
+    const row=add(id('calls'),'div','');
+    const failed=f.outcome.startsWith('failed:');
+    row.className='call'+(failed?' bad':'');
+    row.style.marginLeft=Math.min(24,(f.depth-1)*12)+'px';
+    add(row,'strong','Dòng '+f.invokeLine+' → '+(f.returnLine??'?')+' · '+(failed?'Lỗi':f.outcome==='success'?'Thành công':'Thiếu kết quả'));
+    add(row,'small','Độ sâu '+f.depth+' · '+fmt(f.units));
+    add(row,'code',f.program+(failed?'\n'+f.outcome:''));
+  }
+  put('json',JSON.stringify(r,null,2));
+  current=summary(r);compare();
+  id('result').hidden=false;
+}
+function analyze(){
+  reset();
+  const raw=input.value.replace(/^\uFEFF/,'');
+  if(!raw.trim())return put('error','Chọn một mẫu hoặc dán JSON trước khi phân tích.');
+  if(raw.length>500000)return put('error','Tệp quá dài. Hãy chọn một bản ghi tối đa 500.000 ký tự.');
+  let data;
+  try{data=JSON.parse(raw)}catch{return put('error','JSON không hợp lệ. Kiểm tra dấu ngoặc, dấu phẩy và dấu nháy kép.')}
+  const logs=data?.error?.data?.logs??data?.result?.meta?.logMessages??data?.result?.value?.logs??data?.logs;
+  if(Array.isArray(logs)&&logs.length>2000)return put('error','Bản ghi vượt quá giới hạn 2.000 dòng nhật ký.');
+  try{show(trace(data))}catch{reset();put('error','Thiếu dữ liệu để kết luận. Kiểm tra kết quả RPC, trường err và danh sách nhật ký.')}
+}
+for(const c of cases)menu.add(new Option(c.title,c.key));
+function select(){
+  const c=cases.find(c=>c.key===menu.value);
+  input.value=c?JSON.stringify(c.data,null,2):'';
+  if(c)analyze();else reset('Đang chờ dữ liệu.');
+}
+menu.onchange=select;
+input.oninput=()=>{menu.value='';reset('Dữ liệu đã thay đổi. Bấm Phân tích để đọc lại.')};
+id('run').onclick=()=>{analyze();id('out').focus()};
+id('clear').onclick=()=>{base=null;menu.value='';select();input.focus()};
+menu.value='example';select();
+</script></body></html>
