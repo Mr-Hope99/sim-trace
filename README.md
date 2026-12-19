@@ -1,41 +1,44 @@
 # Sim Trace
 
-**A Solana program fails on line 4. Did the whole simulation fail?**
-
-Open two traces with the same error and compare what happened next. Sim Trace shows the first visible failure, the outer call and the overall result side by side. It runs offline in your browser. Its interface is in Vietnamese.
+**A child program failed. Did the entire transaction fail?** Sim Trace shows the first visible error, how each top-level call ended, and the recorded outcome. Pin one result, inspect a second, then export a compact text comparison. The viewer runs offline in Vietnamese.
 
 [View the single-file source](index.html) · [Hướng dẫn tiếng Việt](#thử-trong-một-phút)
 
-## Run the demo
+## Try it in a minute
 
-Choose **Code → Download ZIP** on GitHub, unzip it and open **index.html** in a browser. The file includes seven synthetic examples. No install, wallet, RPC service or API key is needed.
+Download the repository ZIP, extract it, and open **index.html** in your browser. Click **Thử so sánh**. All ten built-in examples are synthetic, including the three examples in Solscan v2 format.
 
-1. Start with **Đầy đủ**. The child reports a failure on line 4. The parent fails on line 6.
-2. Click **Giữ làm mốc** to pin the result. Choose **Lỗi đã xử lý** in the sample menu.
-3. Compare the two columns. The child still reports the same error. This time the parent returns successfully and the simulation succeeds.
-
-| Evidence | First run | Second run |
+| Evidence | Simulation | Solscan-format example |
 | --- | --- | --- |
-| First visible failure | Line 4 | Line 4 |
-| Outer call at line 6 | Failed | Succeeded |
-| Simulation | Failed | Succeeded |
-| Reported compute units | 1,050 | 1,050 |
+| First visible error | Line 4 | Line 4 |
+| Parent at line 6 | Failed | Succeeded |
+| Overall result | Failed | Succeeded |
+| Reported compute units | 1,050 | 1,080 |
 
-Try **Khoảng trống ở dòng 4**. The missing entry leaves the failure on line 6 as the first one the tool can see. A warning tells you to check the original log before assigning a cause.
+The same child error appears on line 4. In the second example the caller handles the error and returns successfully. The reported total is 30 CU higher. The difference is descriptive. These are two examples with different outcomes.
 
-## How to read a report
+Choose **Giữ làm mốc** to pin any report. Load a different sample, choose **Mở tệp JSON** for a redacted JSON file, or paste a saved response. **Tải tóm tắt .txt** exports one report or the comparison. **Xóa** clears both reports. Only open inputs you are allowed to inspect. The input area displays the source data.
 
-- The call tree follows invocation and return lines. Line numbers start at one. A missing return leaves the call unresolved.
-- The top-level result comes from the recorded error field. A failed child invocation alone cannot establish the final result.
-- Reported compute totals already include nested calls. The viewer shows a difference only when both totals are known.
-- **Tải tóm tắt .txt** exports a single result or the current comparison. The text omits raw log entries, program addresses and error messages. Review the file before sharing it.
+## Supported records
 
-The browser accepts up to 500,000 characters and 2,000 log entries. Try a redacted simulation response, a preflight error with logs or saved transaction metadata. The demo reads the supplied data locally and cannot verify on-chain state. Only use synthetic or redacted input. Never paste credentials or recovery phrases.
+- Solana RPC simulation responses, preflight errors with logs, and [saved transaction metadata](https://solana.com/docs/rpc/http/gettransaction).
+- Experimental import of a saved [Solscan v2 transaction detail](https://pro-api.solscan.io/pro-api-docs/v2.0/reference/v2-transaction-detail) response. The importer requires a successful API response and a numeric transaction status in data.status. A value of 1 means success and 0 means failure. The importer reads data.log_message and data.compute_units_consumed.
+- The page reads one record at a time. File uploads are limited to 500 KB. Pasted text is limited to 500,000 characters. Both paths accept at most 2,000 log entries.
+
+The viewer counts log entries from one. A missing entry can hide an earlier failure. An unfinished call stays unresolved. With multiple top-level calls, the report counts successes, failures and unresolved calls separately. Nested CU counters may overlap. Only recorded transaction or simulation totals are compared.
+
+## What was checked
+
+Local checks covered 30 parser tests and 70 browser cases including four viewport widths, malformed input, missing logs, multiple top-level calls and file import. Extra checks covered text export and keeping source messages out of summaries.
+
+A separate read-only check compared 12 finalized transaction responses from the public Solana mainnet RPC with the same metadata converted locally to the documented Solscan fields. Three succeeded and nine failed. The recorded outcomes, first visible failures, nested call returns and total CU agreed. These records included 81 nested calls, all successful. The handled-child-error case is covered by synthetic examples.
+
+The converted records are not live Solscan responses. Direct Solscan API verification is pending. No raw transactions are bundled. The offline viewer makes no network requests, connects to no wallet and cannot independently confirm on-chain state. Never enter API keys, private keys or recovery phrases.
 
 ## Thử trong một phút
 
-Giải nén tệp tải từ GitHub, rồi mở **index.html**. Chọn **Đầy đủ**, bấm **Giữ làm mốc** và chuyển sang **Lỗi đã xử lý**. Hai lượt cùng báo lỗi ở dòng 4. Tại dòng 6, chương trình cha xử lý được lỗi trong lượt thứ hai nên kết quả chung chuyển thành công.
+Giải nén tệp tải từ GitHub rồi mở **index.html**. Chọn **Thử so sánh** để xem hai mẫu cùng báo lỗi ở dòng 4. Ở dòng 6, chương trình cha của mẫu thứ hai xử lý được lỗi nên giao dịch thành công. Chọn **Solscan · thiếu nhật ký** để xem trường hợp có kết quả chung nhưng chưa biết dòng lỗi.
 
-Chọn **Khoảng trống ở dòng 4** để xem cảnh báo khi thiếu dữ liệu. Bấm **Bỏ mốc** để trở về chế độ xem một lượt. Bấm **Xóa** để bỏ cả hai bản ghi khỏi trang.
+Bấm **Giữ làm mốc**, sau đó chọn mẫu khác hoặc **Mở tệp JSON** đã ẩn thông tin riêng. Khi có nhiều lệnh ngoài, trang hiển thị số lệnh thành công, báo lỗi và chưa rõ kết quả. Nút **Tải tóm tắt .txt** lưu kết quả mà không kèm nhật ký gốc, địa chỉ chương trình hoặc thông báo lỗi chi tiết.
 
-Bảy mẫu đều là dữ liệu giả lập. Công cụ chạy ngay trên máy và không kết nối ví. Chỉ dùng nhật ký đã loại bỏ thông tin riêng.
+Các mẫu trong trang đều giả lập. Đã thử riêng 12 phản hồi thật từ Solana RPC và chuyển đổi định dạng trên máy. Chưa xác minh trực tiếp với API Solscan. Trang chạy ngoại tuyến và không cần ví.

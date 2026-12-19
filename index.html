@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Sim Trace · Phân tích nhật ký Solana</title>
+<title>Sim Trace · Solscan · Phân tích nhật ký Solana</title>
 <style>
 *{box-sizing:border-box}
 :root{font:16px/1.55 system-ui,sans-serif;color:#172d38;background:#f3f6f6;--green:#006450;--red:#a63216;--line:#d3dfdf}
@@ -40,22 +40,22 @@ tr.changed td{background:#edf8f4;color:#005244;font-weight:700}
 @media(max-width:440px){th,td{padding:6px 4px;font-size:.82rem}}
 @media(max-width:800px){main{grid-template-columns:1fr}textarea{height:145px}.wrap{gap:5px}section{padding:15px}}
 @media(max-width:440px){.pair{grid-template-columns:1fr}h1{font-size:1.45rem}header p{font-size:.9rem}}
-</style></head><body>
-<header><div class="wrap"><div><h1>Sim Trace</h1><p>Đọc nhật ký Solana và tìm lời gọi báo lỗi đầu tiên.</p></div><strong>CHẠY NGOẠI TUYẾN</strong></div></header>
-<main>
+ .workshop{background:#e1f6ea;padding:16px 20px;gap:12px;border-radius:14px;margin-top:18px;align-items:center;display:flex;justify-content:space-between}.workshop p{margin:4px 0;color:#164d44}.workshop button{flex:none}#local[hidden]{display:none} @media(max-width:780px){.workshop{display:grid}.workshop button{width:100%}}</style></head><body>
+<header><div class="wrap"><div><h1>Sim Trace</h1><p>So sánh mô phỏng Solana với kết quả giao dịch từ tệp Solscan.</p></div><strong>BẢN THỬ NGOẠI TUYẾN</strong></div></header>
+<div class="wrap workshop"><div><b>Cùng lỗi ở dòng 4, cả hai lượt có thất bại?</b><p>Chọn thử để so mẫu mô phỏng với phản hồi Solscan v2 giả lập. Xem kết quả ở dòng 6 và tổng CU.</p><small>10 mẫu giả lập. Có thể mở JSON riêng đã ẩn thông tin nhạy cảm. Trang không kết nối API, ví hay mạng Solana.</small></div><button class="primary" id="explore">Thử so sánh</button></div><main>
 <section><h2>1. Chọn mẫu hoặc dán JSON</h2>
-<label for="samples">Bản ghi mô phỏng</label>
+<label for="samples">Mẫu giả lập hoặc dữ liệu nhập tay</label>
 <select id="samples"><option value="">Tự nhập</option></select>
-<label for="input">Kết quả RPC đã loại bỏ dữ liệu riêng</label>
-<textarea id="input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dán JSON của một lượt mô phỏng hoặc giao dịch đã lưu"></textarea>
+<label for="input">JSON Solscan v2 hoặc RPC đã ẩn dữ liệu riêng</label>
+<div class="actions"><input type="file" accept=".json,application/json" id="local" hidden><button id="open" type="button">Mở tệp JSON</button><small>Đọc trên máy · tối đa 500 KB</small></div><textarea id="input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dán JSON của một lượt mô phỏng hoặc giao dịch đã lưu"></textarea>
 <div class="actions"><button id="run" class="primary">Phân tích</button><button id="clear">Xóa</button></div>
 <p class="note">Trang chỉ xử lý trên máy, không gửi dữ liệu qua mạng. Mốc so sánh nằm trong bộ nhớ của trang. Bấm Xóa để bỏ cả mốc và bản đang xem. Chỉ dùng nhật ký đã ẩn thông tin riêng. Không dán khóa, mã truy cập hay cụm từ khôi phục.</p>
-<details><summary>Cách đọc kết quả</summary><p>Thử mẫu đầy đủ rồi chọn mẫu lỗi đã xử lý. Cả hai có lỗi ở dòng 4. Xem kết quả của lời gọi ngoài ở dòng 6 để hiểu vì sao cả lượt có thể thành công.</p><p class="note">Hỗ trợ simulateTransaction, lỗi kiểm tra trước và getTransaction có metadata. Vị trí được đếm từ 1 trong danh sách nhật ký. Tổng CU đã tính cả các lời gọi lồng nhau. Trang nhận tối đa 500.000 ký tự và 2.000 dòng nhật ký.</p></details>
+<details><summary>Cách đọc kết quả</summary><p>Thử mẫu đầy đủ rồi chọn mẫu lỗi đã xử lý. Cả hai có lỗi ở dòng 4. Xem kết quả của lời gọi ngoài ở dòng 6 để hiểu vì sao cả lượt có thể thành công.</p><p class="note">Hỗ trợ phản hồi transaction/detail của Solscan v2 với log_message dạng mảng. Trường success mô tả phản hồi của API. Trạng thái giao dịch lấy từ data.status, trong đó 1 là thành công và 0 là thất bại. Các mẫu trong trang đều là giả lập. Trang cũng đọc simulateTransaction, lỗi kiểm tra trước và getTransaction có metadata. Vị trí được đếm từ 1 trong danh sách nhật ký. Tổng CU đã tính cả các lời gọi lồng nhau. Trang nhận tối đa 500.000 ký tự và 2.000 dòng nhật ký.</p></details>
 </section>
 <section id="out" tabindex="-1"><h2>2. Đối chiếu kết quả</h2>
 <div class="actions" id="controls"><button id="pin">Giữ làm mốc</button><button id="drop" hidden>Bỏ mốc</button><small id="guide" role="status"></small></div>
 <div role="status" aria-live="polite"><p id="hint"></p><p id="error"></p></div>
-<div id="result" hidden>
+<div id="result" hidden><p id="outerInfo" class="note" style="margin:10px 0"></p>
 <div class="actions" id="export"><button id="save" type="button" aria-describedby="privacy">Tải tóm tắt .txt</button><small id="privacy">Chỉ gồm kết quả, số dòng, tổng CU và số cảnh báo. Tệp không chứa mã chương trình, chi tiết lỗi hay nhật ký gốc.</small></div>
 <div id="compare" hidden><table aria-label="So sánh hai bản ghi"><thead><tr><th scope="col">Mục</th><th scope="col">Mốc</th><th scope="col">Hiện tại</th></tr></thead><tbody id="pairs"></tbody></table>
 <p id="finding" aria-live="polite"></p>
@@ -172,7 +172,37 @@ function trace(payload) {
   return report;
 }
 
-const cases=[{"key":"example","title":"Đầy đủ · lỗi lan ra ngoài","data":{"jsonrpc":"2.0","id":1,"result":{"context":{"slot":123},"value":{"err":{"InstructionError":[0,{"Custom":7}]},"logs":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr failed: custom program error: 0x7","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"],"unitsConsumed":1050}}}},{"key":"handled","title":"Lỗi đã xử lý · kết quả thành công","data":{"jsonrpc":"2.0","id":1,"result":{"context":{"slot":123},"value":{"err":null,"logs":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr failed: custom program error: 0x7","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 success"],"unitsConsumed":1050}}}},{"key":"partial","title":"Thiếu dòng trả về","data":{"err":{"InstructionError":[0,{"Custom":7}]},"logs":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"],"unitsConsumed":1050}},{"key":"gap","title":"Khoảng trống ở dòng 4","data":{"err":{"InstructionError":[0,{"Custom":7}]},"logs":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units",null,"Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"],"unitsConsumed":1050}},{"key":"recursive","title":"Gọi lại cùng chương trình","data":{"err":{"InstructionError":[0,{"Custom":7}]},"logs":["Program 11111111111111111111111111111112 invoke [1]","Program 11111111111111111111111111111112 invoke [2]","Program 11111111111111111111111111111112 consumed 720 of 17000 compute units","Program 11111111111111111111111111111112 failed: custom program error: 0x7","Program 11111111111111111111111111111112 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111112 failed: custom program error: 0x7"],"unitsConsumed":1050}},{"key":"preflight","title":"Kiểm tra trước","data":{"jsonrpc":"2.0","id":2,"error":{"code":-32002,"message":"Transaction simulation failed: Error processing Instruction 0: custom program error: 0x7","data":{"err":{"InstructionError":[0,{"Custom":7}]},"logs":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr failed: custom program error: 0x7","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"],"unitsConsumed":1050}}}},{"key":"transaction","title":"Giao dịch đã lưu","data":{"jsonrpc":"2.0","id":1,"result":{"meta":{"err":{"InstructionError":[0,{"Custom":7}]},"computeUnitsConsumed":1050,"costUnits":2300,"logMessages":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr failed: custom program error: 0x7","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"]}}}}];
+function readTrace(input, trace) {
+  const candidate = input && typeof input === 'object' && (
+    Object.hasOwn(input, 'success') || input.data && typeof input.data === 'object' &&
+    ['status','log_message','compute_units_consumed'].some(k=>Object.hasOwn(input.data,k)));
+  if (!candidate) return trace(input);
+  if (['result','error','logs','err'].some(k=>Object.hasOwn(input,k)))
+    throw new Error('Có hai kiểu dữ liệu trong cùng bản ghi. Chỉ nhập một phản hồi.');
+  if (input.success !== true)
+    throw new Error('Solscan chưa xác nhận trả dữ liệu thành công. Chưa thể kết luận về giao dịch.');
+  const d=input.data;
+  if (!d || Array.isArray(d) || typeof d!=='object' || ![0,1].includes(d.status))
+    throw new Error('Cần data.status dạng số 0 hoặc 1 trong một giao dịch.');
+  const raw=d.log_message;
+  if (raw!=null && !Array.isArray(raw)) throw new Error('Bản thử chỉ hỗ trợ log_message dạng mảng, null hoặc vắng mặt.');
+  if (raw?.length>2000) throw new Error('Bản ghi vượt quá giới hạn 2.000 dòng nhật ký.');
+  const report=trace({result:{meta:{err:d.status===1?null:{solscanStatus:0},logMessages:raw??null,computeUnitsConsumed:d.compute_units_consumed}}});
+  delete report.rpcError;
+  report.source='Solscan v2';
+  report.status=d.status;
+  report.warnings=report.warnings.map(w=>w.includes('Invalid computeUnitsConsumed')?'Tổng CU không hợp lệ. Đã bỏ qua giá trị này.':
+    w.includes('RPC node returned')?'Thiếu log_message. Chỉ có kết quả chung của giao dịch.':w);
+  if(raw?.length===0)report.warnings.push('Nhật ký trống. Chỉ có kết quả chung của giao dịch.');
+  if(raw?.length && !report.frames.length && !report.firstLoggedFailure)
+    report.warnings.push('Không thấy lời gọi hoặc lỗi chương trình ở định dạng được hỗ trợ.');
+  if(d.compute_units_consumed==null)report.warnings.push('Không có tổng CU. Không cộng các lời gọi lồng nhau.');
+  const outer=report.frames.filter(f=>f.depth===1);
+  if(d.status===1 && outer.some(f=>f.outcome.startsWith('failed:')))
+    report.warnings.push('Một lời gọi ngoài báo lỗi nhưng trạng thái giao dịch là thành công. Hãy kiểm tra bản ghi gốc.');
+  return report;
+}
+const cases=[{"key":"solscan-ok","title":"Solscan · lỗi con đã xử lý","data":{"success":true,"data":{"status":1,"log_message":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr failed: custom program error: 0x7","Program 11111111111111111111111111111111 consumed 1080 of 18000 compute units","Program 11111111111111111111111111111111 success"],"compute_units_consumed":1080}}},{"key":"solscan-fail","title":"Solscan · lỗi lan ra ngoài","data":{"success":true,"data":{"status":0,"log_message":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr failed: custom program error: 0x7","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"],"compute_units_consumed":1050}}},{"key":"solscan-none","title":"Solscan · thiếu nhật ký","data":{"success":true,"data":{"status":0,"log_message":null,"compute_units_consumed":null}}},{"key":"example","title":"Đầy đủ · lỗi lan ra ngoài","data":{"jsonrpc":"2.0","id":1,"result":{"context":{"slot":123},"value":{"err":{"InstructionError":[0,{"Custom":7}]},"logs":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr failed: custom program error: 0x7","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"],"unitsConsumed":1050}}}},{"key":"handled","title":"Lỗi đã xử lý · kết quả thành công","data":{"jsonrpc":"2.0","id":1,"result":{"context":{"slot":123},"value":{"err":null,"logs":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr failed: custom program error: 0x7","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 success"],"unitsConsumed":1050}}}},{"key":"partial","title":"Thiếu dòng trả về","data":{"err":{"InstructionError":[0,{"Custom":7}]},"logs":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"],"unitsConsumed":1050}},{"key":"gap","title":"Khoảng trống ở dòng 4","data":{"err":{"InstructionError":[0,{"Custom":7}]},"logs":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units",null,"Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"],"unitsConsumed":1050}},{"key":"recursive","title":"Gọi lại cùng chương trình","data":{"err":{"InstructionError":[0,{"Custom":7}]},"logs":["Program 11111111111111111111111111111112 invoke [1]","Program 11111111111111111111111111111112 invoke [2]","Program 11111111111111111111111111111112 consumed 720 of 17000 compute units","Program 11111111111111111111111111111112 failed: custom program error: 0x7","Program 11111111111111111111111111111112 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111112 failed: custom program error: 0x7"],"unitsConsumed":1050}},{"key":"preflight","title":"Kiểm tra trước","data":{"jsonrpc":"2.0","id":2,"error":{"code":-32002,"message":"Transaction simulation failed: Error processing Instruction 0: custom program error: 0x7","data":{"err":{"InstructionError":[0,{"Custom":7}]},"logs":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr failed: custom program error: 0x7","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"],"unitsConsumed":1050}}}},{"key":"transaction","title":"Giao dịch đã lưu","data":{"jsonrpc":"2.0","id":1,"result":{"meta":{"err":{"InstructionError":[0,{"Custom":7}]},"computeUnitsConsumed":1050,"costUnits":2300,"logMessages":["Program 11111111111111111111111111111111 invoke [1]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [2]","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 720 of 17000 compute units","Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr failed: custom program error: 0x7","Program 11111111111111111111111111111111 consumed 1050 of 18000 compute units","Program 11111111111111111111111111111111 failed: custom program error: 0x7"]}}}}];
 const id=k=>document.getElementById(k), input=id('input'),menu=id('samples');
 const put=(key,value)=>{id(key).textContent=value};
 const fmt=n=>n==null?'Chưa có số liệu':n.toLocaleString('vi-VN')+' CU';
@@ -181,11 +211,15 @@ let current=null,base=null;
 function summary(r){
   const outer=r.frames.filter(f=>f.depth===1);
   const f=outer.length===1?outer[0]:null;
-  return {name:menu.value?menu.selectedOptions[0].textContent.split(' · ')[0]:'Tự nhập',
-    kind:id('kind').textContent,outcome:id('verdict').textContent,first:id('first').textContent,
+  const fail=outer.filter(item=>item.outcome.startsWith('failed:'));
+  const done=outer.filter(item=>item.outcome==='success').length;
+  const missing=outer.length-done-fail.length;
+  const details=outer.length+' lệnh ngoài · '+done+' thành công · '+fail.length+' lỗi'+(fail.length?' (đầu tiên ở dòng '+fail[0].returnLine+')':'')+(missing?' · '+missing+' chưa rõ':'');
+  return {name:menu.value?menu.selectedOptions[0].textContent:'Tự nhập',
+    kind:id('kind').textContent+(menu.value?' · mẫu giả lập':' · JSON đã nhập'),outcome:id('verdict').textContent,first:id('first').textContent,
     program:r.firstLoggedFailure,reason:r.firstFailureReason,start:r.firstFailureInvokeLine,line:r.firstFailureLine,
     units:r.totalUnits,warnings:r.warnings.length,
-    outer:!f?'Không xác định':f.returnLine===null?'Thiếu kết quả':'Dòng '+f.returnLine+' · '+(f.outcome==='success'?'Thành công':'Lỗi')};
+    outer:outer.length>1?details:!f?'Không xác định':f.returnLine===null?'Thiếu kết quả':'Dòng '+f.returnLine+' · '+(f.outcome==='success'?'Thành công':'Lỗi')};
 }
 function compare(){
   const visible=!!(base&&current&&base!==current);
@@ -276,7 +310,7 @@ function reset(hint=''){
 }
 function show(r){
   const ok=(r.transaction??r.simulation)==='succeeded';
-  put('kind',r.transaction?'Giao dịch đã lưu':r.preflightError?'Kiểm tra trước':'Mô phỏng');
+  put('kind',r.source==='Solscan v2'?'Solscan v2 · Giao dịch':r.transaction?'Giao dịch đã lưu':r.preflightError?'Kiểm tra trước':'Mô phỏng');
   put('verdict',ok?'Thành công':'Thất bại');
   id('overall').classList.toggle('bad',!ok);
   id('firstCard').classList.toggle('bad',r.firstFailureLine!=null);
@@ -298,6 +332,7 @@ function show(r){
   }
   put('json',JSON.stringify(r,null,2));
   current=summary(r);compare();
+  put('outerInfo','Lời gọi ngoài · '+current.outer);
   id('result').hidden=false;
 }
 function analyze(){
@@ -309,7 +344,7 @@ function analyze(){
   try{data=JSON.parse(raw)}catch{return put('error','JSON không hợp lệ. Kiểm tra dấu ngoặc, dấu phẩy và dấu nháy kép.')}
   const logs=data?.error?.data?.logs??data?.result?.meta?.logMessages??data?.result?.value?.logs??data?.logs;
   if(Array.isArray(logs)&&logs.length>2000)return put('error','Bản ghi vượt quá giới hạn 2.000 dòng nhật ký.');
-  try{show(trace(data))}catch{reset();put('error','Thiếu dữ liệu để kết luận. Kiểm tra kết quả RPC, trường err và danh sách nhật ký.')}
+  try{show(readTrace(data,trace))}catch(e){reset();if(data && typeof data==='object' && ('success' in data || 'data' in data))return put('error',e.message);put('error','Thiếu dữ liệu để kết luận. Kiểm tra kết quả RPC, trường err và danh sách nhật ký.')}
 }
 for(const c of cases)menu.add(new Option(c.title,c.key));
 function select(){
@@ -317,9 +352,19 @@ function select(){
   input.value=c?JSON.stringify(c.data,null,2):'';
   if(c)analyze();else reset('Đang chờ dữ liệu.');
 }
-menu.onchange=select;
-input.oninput=()=>{menu.value='';reset('Dữ liệu đã thay đổi. Bấm Phân tích để đọc lại.')};
+let revision=0;
+id('open').onclick=()=>id('local').click();
+id('local').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  const req=++revision;input.value='';menu.value='';reset('Đang đọc tệp trên máy.');
+  if(file.size>500000){reset();return put('error','Tệp vượt quá 500 KB. Hãy chọn một tệp nhỏ hơn.');}
+  try{const s=await file.text();if(req!==revision)return;input.value=s;analyze();id('out').focus()}
+  catch{if(req===revision){reset();put('error','Không đọc được tệp đã chọn.')}}
+};
+menu.onchange=()=>{revision++;select()};
+input.oninput=()=>{revision++;menu.value='';reset('Dữ liệu đã thay đổi. Bấm Phân tích để đọc lại.')};
 id('run').onclick=()=>{analyze();id('out').focus()};
-id('clear').onclick=()=>{base=null;menu.value='';select();input.focus()};
-menu.value='example';select();
+id('clear').onclick=()=>{revision++;base=null;menu.value='';select();input.focus()};
+id('explore').onclick=()=>{revision++;base=null;menu.value='example';select();base=current;menu.value='solscan-ok';select();id('out').focus()};
+menu.value='solscan-ok';select();
 </script></body></html>
